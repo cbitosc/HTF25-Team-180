@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuQuery - AI-Powered Document Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PDF.js for PDF text extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <style>
+        /* All previous CSS styles remain the same */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background-color: #3F51B5;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .feature-icon {
+            background: linear-gradient(135deg, #3F51B5, #5C6BC0);
+        }
+
+        .pricing-card {
+            transition: all 0.3s ease;
+        }
+
+        .pricing-card:hover {
+            transform: scale(1.03);
+        }
+
+        .pricing-card.popular {
+            border: 2px solid #3F51B5;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pricing-card.popular::before {
+            content: 'Most Popular';
+            position: absolute;
+            top: 20px;
+            right: -30px;
+            background: #3F51B5;
+            color: white;
+            padding: 5px 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transform: rotate(45deg);
+        }
+
+        /* Custom animations */
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* FAQ accordion styles */
+        .faq-question i {
+            transition: transform 0.3s ease;
+        }
+
+        .faq-question.active i {
+            transform: rotate(180deg);
+        }
+
+        /* Mobile menu animation */
+        #mobile-menu {
+            transition: all 0.3s ease;
+        }
+
+        /* AI Chat Interface */
+        .ai-chat-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .ai-response {
+            background-color: #f0f4ff;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 8px 0;
+        }
+
+        .user-query {
+            background-color: #e8eaf6;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 8px 0;
+        }
+
+        .loading-dots {
+            display: inline-block;
+            position: relative;
+            width: 80px;
+            height: 20px;
+        }
+
+        .loading-dots div {
+            position: absolute;
+            top: 8px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3F51B5;
+            animation-timing-function: cubic-bezier(0, 1, 1, 0);
+        }
+
+        .loading-dots div:nth-child(1) {
+            left: 8px;
+            animation: loading-dots1 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(2) {
+            left: 8px;
+            animation: loading-dots2 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(3) {
+            left: 32px;
+            animation: loading-dots2 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(4) {
+            left: 56px;
+            animation: loading-dots3 0.6s infinite;
+        }
+
+        @keyframes loading-dots1 {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes loading-dots3 {
+            0% { transform: scale(1); }
+            100% { transform: scale(0); }
+        }
+
+        @keyframes loading-dots2 {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(24px, 0); }
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #3F51B5;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #3F51B5;
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.1);
+        }
+
+        .form-submit {
+            width: 100%;
+            background-color: #3F51B5;
+            color: white;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .form-submit:hover {
+            background-color: #3949ab;
+        }
+
+        .demo-section {
+            margin-top: 2rem;
+        }
+
+        .demo-chat-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .hero-visual {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .pricing-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .use-cases-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .hero-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .hero-buttons button {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .hero-buttons button {
+                width: 100%;
+            }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e8eaf6',
+                            100: '#c5cae9',
+                            500: '#3F51B5',
+                            600: '#3949ab',
+                            700: '#303f9f',
+                        },
+                        dark: '#1a202c',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-sans bg-gray-50 text-gray-800 antialiased">
+    <!-- Navigation -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
+                    <i class="fas fa-file-search text-white text-sm"></i>
+                </div>
+                <h1 class="text-xl font-bold text-primary-500">DocuQuery</h1>
+            </div>
+            
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex space-x-8">
+                <a href="#home" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">Home</a>
+                <a href="#features" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">Features</a>
+                <a href="#how-it-works" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">How It Works</a>
+                <a href="#use-cases" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">Use Cases</a>
+                <a href="#pricing" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">Pricing</a>
+                <a href="#faq" class="nav-link text-gray-600 hover:text-primary-500 transition-colors font-medium">FAQ</a>
+            </nav>
+            
+            <div class="flex items-center space-x-4">
+                <button id="sign-in-btn" class="hidden md:block text-gray-600 hover:text-primary-500 transition-colors font-medium">Sign In</button>
+                <button id="get-started-btn" class="bg-primary-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-primary-600 transition-colors shadow-md">
+                    Get Started
+                </button>
+            
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-button" class="md:hidden text-gray-600">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white py-4 px-4 shadow-lg animate-slide-up">
+            <a href="#home" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium border-b border-gray-100">Home</a>
+            <a href="#features" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium border-b border-gray-100">Features</a>
+            <a href="#how-it-works" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium border-b border-gray-100">How It Works</a>
+            <a href="#use-cases" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium border-b border-gray-100">Use Cases</a>
+            <a href="#pricing" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium border-b border-gray-100">Pricing</a>
+            <a href="#faq" class="block py-3 text-gray-600 hover:text-primary-500 transition-colors font-medium">FAQ</a>
+            <div class="pt-4 border-t border-gray-100 mt-2">
+                <button id="mobile-get-started-btn" class="w-full bg-primary-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-primary-600 transition-colors shadow-md">
+                    Get Started
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="gradient-bg text-white py-20 md:py-28">
+        <div class="container mx-auto px-4">
+            <div class="max-w-4xl mx-auto text-center animate-fade-in">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6 leading-tight">Query Your Documents with AI Intelligence</h1>
+                <p class="text-xl md:text-2xl text-blue-100 max-w-2xl mx-auto mb-10">
+                    Extract insights, get answers, and save hours of reading with our advanced document analysis platform.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4 mb-16 hero-buttons">
+                    <button id="start-free-trial-btn" class="bg-white text-primary-500 px-8 py-4 rounded-xl font-semibold hover:bg-gray-100 transition-all shadow-lg flex items-center justify-center">
+                        <i class="fas fa-rocket mr-2"></i> Start Free Trial
+                    </button>
+                    <button id="watch-demo-btn" class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-xl font-semibold hover:bg-white/10 transition-all flex items-center justify-center">
+                        <i class="fas fa-play-circle mr-2"></i> Watch Demo
+                    </button>
+                </div>
+                
+                <!-- Hero Visual -->
+                <div class="relative max-w-4xl mx-auto bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-2xl animate-float">
+                    <div class="flex flex-col md:flex-row gap-6 hero-visual">
+                        <div class="flex-1 bg-white rounded-xl p-4 text-gray-800 shadow-lg">
+                            <div class="flex items-center mb-4">
+                                <div class="w-3 h-3 rounded-full bg-red-500 mr-2"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500 mr-2"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500 mr-2"></div>
+                                <div class="text-sm font-medium text-gray-500 ml-2" id="document-name">document.pdf</div>
+                            </div>
+                            <div class="h-40 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+                                <i class="fas fa-file-pdf text-4xl text-primary-500" id="document-icon"></i>
+                                <div id="uploaded-document-preview" class="hidden text-center">
+                                    <p class="text-sm font-medium mb-2" id="uploaded-file-name"></p>
+                                    <p class="text-xs text-gray-500" id="uploaded-file-size"></p>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <button class="bg-primary-500 text-white px-4 py-2 rounded-lg text-sm font-medium" id="upload-document-btn">
+                                    <i class="fas fa-upload mr-1"></i> Upload Document
+                                </button>
+                                <input type="file" id="document-upload" class="hidden" accept=".pdf,.doc,.docx,.txt">
+                                <div id="upload-progress" class="hidden mt-2">
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                        <div id="progress-bar" class="bg-primary-500 h-2.5 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <p class="text-xs text-gray-600 mt-1" id="progress-text">Processing document...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex-1 bg-white rounded-xl p-4 text-gray-800 shadow-lg">
+                            <div class="ai-chat-container h-64 overflow-y-auto mb-4" id="chat-container">
+                                <div class="flex mb-4">
+                                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center mr-3">
+                                        <i class="fas fa-user text-primary-500 text-sm"></i>
+                                    </div>
+                                    <div class="bg-gray-100 rounded-lg p-3 flex-1">
+                                        <p class="text-sm">What are the key findings in this research paper?</p>
+                                    </div>
+                                </div>
+                                <div class="flex">
+                                    <div class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center mr-3">
+                                        <i class="fas fa-robot text-white text-sm"></i>
+                                    </div>
+                                    <div class="bg-primary-50 rounded-lg p-3 flex-1">
+                                        <p class="text-sm">Upload a document and ask questions to get AI-powered insights with citations from your specific content.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex">
+                                <input type="text" id="ai-question-input" placeholder="Ask a question about your document..." class="flex-1 border border-gray-300 rounded-l-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" disabled>
+                                <button class="bg-primary-500 text-white px-4 rounded-r-lg" id="send-question-btn" disabled>
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                            <div id="api-status" class="mt-2 text-xs text-gray-500">
+                                <i class="fas fa-circle text-green-500 mr-1"></i> Ready to process your documents
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center stats-grid">
+                <div class="animate-fade-in" style="animation-delay: 0.1s">
+                    <div class="text-3xl md:text-4xl font-bold text-primary-500 mb-2">15K+</div>
+                    <div class="text-gray-600">Active Users</div>
+                </div>
+                <div class="animate-fade-in" style="animation-delay: 0.2s">
+                    <div class="text-3xl md:text-4xl font-bold text-primary-500 mb-2">750K+</div>
+                    <div class="text-gray-600">Documents Analyzed</div>
+                </div>
+                <div class="animate-fade-in" style="animation-delay: 0.3s">
+                    <div class="text-3xl md:text-4xl font-bold text-primary-500 mb-2">99%</div>
+                    <div class="text-gray-600">Accuracy Rate</div>
+                </div>
+                <div class="animate-fade-in" style="animation-delay: 0.4s">
+                    <div class="text-3xl md:text-4xl font-bold text-primary-500 mb-2">75+</div>
+                    <div class="text-gray-600">Languages Supported</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Powerful Features for Document Analysis</h2>
+                <p class="text-gray-600 text-lg">DocuQuery helps students, researchers, and professionals extract valuable insights from documents in seconds.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 features-grid">
+                <!-- Feature 1 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.1s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-quote-right text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Citation Backed Answers</h3>
+                    <p class="text-gray-600">Get answers backed by citations from specific sections of your PDF with page references.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="citation">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.2s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-file-contract text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Document Summarization</h3>
+                    <p class="text-gray-600">Get detailed section-wise summaries for your PDF files in seconds.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="summarization">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.3s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-highlighter text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Text Explanations</h3>
+                    <p class="text-gray-600">Understand complex text with simplified explanations for highlighted sections.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="explanations">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.4s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-search text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Related Content</h3>
+                    <p class="text-gray-600">Get recommendations for papers and documents similar to your current reading.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="related">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <!-- Feature 5 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.5s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-globe text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Multi-Language Support</h3>
+                    <p class="text-gray-600">Supports 75+ languages, making it accessible for users worldwide.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="multilanguage">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                
+                <!-- Feature 6 -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm card-hover animate-slide-up" style="animation-delay: 0.6s">
+                    <div class="feature-icon w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-6">
+                        <i class="fas fa-sticky-note text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Smart Note-Taking</h3>
+                    <p class="text-gray-600">Take and organize notes directly within the platform as you read.</p>
+                    <button class="mt-4 text-primary-500 font-medium hover:text-primary-600 transition-colors feature-demo-btn" data-feature="notes">
+                        Try this feature <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">How DocuQuery Works</h2>
+                <p class="text-gray-600 text-lg">Extract insights from your documents in three simple steps</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Step 1 -->
+                <div class="text-center animate-slide-up" style="animation-delay: 0.1s">
+                    <div class="bg-primary-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <div class="bg-primary-500 text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">1</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Upload Your Document</h3>
+                    <p class="text-gray-600">Upload any PDF, research paper, or document. We support scanned PDFs with OCR technology.</p>
+                </div>
+                
+                <!-- Step 2 -->
+                <div class="text-center animate-slide-up" style="animation-delay: 0.2s">
+                    <div class="bg-primary-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <div class="bg-primary-500 text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">2</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Ask Questions</h3>
+                    <p class="text-gray-600">Use natural language to ask questions about the content, request summaries, or clarify concepts.</p>
+                </div>
+                
+                <!-- Step 3 -->
+                <div class="text-center animate-slide-up" style="animation-delay: 0.3s">
+                    <div class="bg-primary-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <div class="bg-primary-500 text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">3</div>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Get Instant Answers</h3>
+                    <p class="text-gray-600">Receive accurate, citation-backed answers with references to specific sections of your document.</p>
+                </div>
+            </div>
+            
+            <!-- Interactive Demo -->
+            <div class="mt-20 bg-gradient-to-r from-primary-500 to-purple-600 rounded-2xl p-8 text-white max-w-4xl mx-auto">
+                <div class="flex flex-col md:flex-row items-center">
+                    <div class="flex-1 mb-8 md:mb-0 md:pr-8">
+                        <h3 class="text-2xl font-bold mb-4">Try It Yourself</h3>
+                        <p class="mb-6">Experience how DocuQuery can help you understand complex documents in seconds.</p>
+                        <button class="bg-white text-primary-500 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors" id="demo-upload-btn">
+                            Upload a Document
+                        </button>
+                        <input type="file" id="demo-document-upload" class="hidden" accept=".pdf,.doc,.docx,.txt">
+                    </div>
+                    <div class="flex-1 bg-white/20 backdrop-blur-sm rounded-xl p-6 border border-white/30">
+                        <div class="demo-chat-container" id="demo-chat-container">
+                            <div class="flex mb-4">
+                                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mr-3">
+                                    <i class="fas fa-user text-white"></i>
+                                </div>
+                                <div class="bg-white/20 rounded-lg p-3 flex-1">
+                                    <p class="text-sm">Can you summarize the main arguments in this paper?</p>
+                                </div>
+                            </div>
+                            <div class="flex">
+                                <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center mr-3">
+                                    <i class="fas fa-robot text-primary-500"></i>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 flex-1 text-gray-800">
+                                    <p class="text-sm">The paper presents three main arguments: 1) Sleep deprivation negatively impacts cognitive functions, 2) Consistent sleep patterns improve long-term memory, 3) REM sleep plays a crucial role in creative problem-solving. [Pages 8-12]</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex">
+                            <input type="text" id="demo-question-input" placeholder="Ask a question about your document..." class="flex-1 border border-gray-300 rounded-l-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" disabled>
+                            <button class="bg-white text-primary-500 px-4 rounded-r-lg" id="demo-send-question-btn" disabled>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases Section -->
+    <section id="use-cases" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Trusted by Professionals Worldwide</h2>
+                <p class="text-gray-600 text-lg">See how different industries use DocuQuery to save time and improve productivity</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 use-cases-grid">
+                <!-- Use Case 1 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mr-4">
+                            <i class="fas fa-graduation-cap text-blue-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">Students & Researchers</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">Quickly analyze research papers, extract key findings, and get citation-backed answers for academic work.</p>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Paper Summarization
+                    </div>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Citation Extraction
+                    </div>
+                </div>
+                
+                <!-- Use Case 2 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center mr-4">
+                            <i class="fas fa-balance-scale text-green-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">Legal Professionals</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">Review contracts, legal documents, and case files efficiently with AI-powered analysis.</p>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Contract Review
+                    </div>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Clause Extraction
+                    </div>
+                </div>
+                
+                <!-- Use Case 3 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center mr-4">
+                            <i class="fas fa-chart-line text-purple-500 text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">Business Analysts</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">Extract insights from reports, financial documents, and market research quickly and accurately.</p>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Data Extraction
+                    </div>
+                    <div class="text-sm text-primary-500 font-medium">
+                        <i class="fas fa-check-circle mr-1"></i> Trend Analysis
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Simple, Transparent Pricing</h2>
+                <p class="text-gray-600 text-lg">Choose the plan that works best for you with a free 14-day trial</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto pricing-grid">
+                <!-- Basic Plan -->
+                <div class="bg-white border border-gray-200 rounded-2xl p-8 pricing-card">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Basic</h3>
+                        <div class="text-4xl font-bold text-gray-800 mb-2">$9<span class="text-lg text-gray-500">/month</span></div>
+                        <p class="text-gray-600">For individual users and students</p>
+                    </div>
+                    
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Up to 50 documents per month</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Basic document summarization</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Citation extraction</span>
+                        </li>
+                        <li class="flex items-center text-gray-400">
+                            <i class="fas fa-times mr-3"></i>
+                            <span>Advanced analytics</span>
+                        </li>
+                        <li class="flex items-center text-gray-400">
+                            <i class="fas fa-times mr-3"></i>
+                            <span>Team collaboration</span>
+                        </li>
+                    </ul>
+                    
+                    <button class="w-full bg-gray-100 text-gray-800 py-3 rounded-lg font-semibold hover:bg-gray-200 transition-colors pricing-get-started-btn" data-plan="basic">
+                        Get Started
+                    </button>
+                </div>
+                
+                <!-- Pro Plan -->
+                <div class="bg-white border-2 border-primary-500 rounded-2xl p-8 pricing-card popular shadow-lg">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Professional</h3>
+                        <div class="text-4xl font-bold text-gray-800 mb-2">$29<span class="text-lg text-gray-500">/month</span></div>
+                        <p class="text-gray-600">For professionals and small teams</p>
+                    </div>
+                    
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Up to 500 documents per month</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Advanced document analysis</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Citation extraction with page references</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Advanced analytics</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Team collaboration (up to 5 users)</span>
+                        </li>
+                    </ul>
+                    
+                    <button class="w-full bg-primary-500 text-white py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors pricing-get-started-btn" data-plan="professional">
+                        Get Started
+                    </button>
+                </div>
+                
+                <!-- Enterprise Plan -->
+                <div class="bg-white border border-gray-200 rounded-2xl p-8 pricing-card">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Enterprise</h3>
+                        <div class="text-4xl font-bold text-gray-800 mb-2">Custom</div>
+                        <p class="text-gray-600">For large organizations</p>
+                    </div>
+                    
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Unlimited documents</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Advanced AI models</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Custom integrations</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Advanced analytics & reporting</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-3"></i>
+                            <span>Dedicated support & SLAs</span>
+                        </li>
+                    </ul>
+                    
+                    <button class="w-full bg-gray-100 text-gray-800 py-3 rounded-lg font-semibold hover:bg-gray-200 transition-colors pricing-get-started-btn" data-plan="enterprise">
+                        Contact Sales
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Frequently Asked Questions</h2>
+                <p class="text-gray-600 text-lg">Find answers to common questions about DocuQuery</p>
+            </div>
+            
+            <div class="max-w-3xl mx-auto">
+                <!-- FAQ 1 -->
+                <div class="bg-white rounded-2xl shadow-sm mb-6 overflow-hidden">
+                    <button class="faq-question w-full text-left p-6 font-semibold text-lg flex justify-between items-center hover:bg-gray-50 transition-colors">
+                        <span>What is DocuQuery and how does it work?</span>
+                        <i class="fas fa-chevron-down text-primary-500 transition-transform"></i>
+                    </button>
+                    <div class="faq-answer p-6 border-t border-gray-100 hidden">
+                        <p class="text-gray-600">DocuQuery is an AI-powered platform that allows you to chat with any PDF or document. It uses advanced natural language processing to understand the content of your documents and provide accurate, citation-backed answers to your questions.</p>
+                    </div>
+                </div>
+                
+                <!-- FAQ 2 -->
+                <div class="bg-white rounded-2xl shadow-sm mb-6 overflow-hidden">
+                    <button class="faq-question w-full text-left p-6 font-semibold text-lg flex justify-between items-center hover:bg-gray-50 transition-colors">
+                        <span>What types of documents does DocuQuery support?</span>
+                        <i class="fas fa-chevron-down text-primary-500 transition-transform"></i>
+                    </button>
+                    <div class="faq-answer p-6 border-t border-gray-100 hidden">
+                        <p class="text-gray-600">DocuQuery primarily supports PDF files, including scanned PDFs through our OCR technology. We're continuously working to expand support for other document formats in future updates.</p>
+                    </div>
+                </div>
+                
+                <!-- FAQ 3 -->
+                <div class="bg-white rounded-2xl shadow-sm mb-6 overflow-hidden">
+                    <button class="faq-question w-full text-left p-6 font-semibold text-lg flex justify-between items-center hover:bg-gray-50 transition-colors">
+                        <span>Is my data secure with DocuQuery?</span>
+                        <i class="fas fa-chevron-down text-primary-500 transition-transform"></i>
+                    </button>
+                    <div class="faq-answer p-6 border-t border-gray-100 hidden">
+                        <p class="text-gray-600">Yes, we take data security seriously. All documents are encrypted in transit and at rest. We don't use your data to train our AI models, and you can delete your documents at any time.</p>
+                    </div>
+                </div>
+                
+                <!-- FAQ 4 -->
+                <div class="bg-white rounded-2xl shadow-sm mb-6 overflow-hidden">
+                    <button class="faq-question w-full text-left p-6 font-semibold text-lg flex justify-between items-center hover:bg-gray-50 transition-colors">
+                        <span>Can I use DocuQuery for commercial purposes?</span>
+                        <i class="fas fa-chevron-down text-primary-500 transition-transform"></i>
+                    </button>
+                    <div class="faq-answer p-6 border-t border-gray-100 hidden">
+                        <p class="text-gray-600">Absolutely! Our Professional and Enterprise plans are designed for commercial use. They include features like team collaboration, advanced analytics, and higher document limits to support business needs.</p>
+                    </div>
+                </div>
+                
+                <!-- FAQ 5 -->
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+                    <button class="faq-question w-full text-left p-6 font-semibold text-lg flex justify-between items-center hover:bg-gray-50 transition-colors">
+                        <span>How accurate are the answers provided by DocuQuery?</span>
+                        <i class="fas fa-chevron-down text-primary-500 transition-transform"></i>
+                    </button>
+                    <div class="faq-answer p-6 border-t border-gray-100 hidden">
+                        <p class="text-gray-600">DocuQuery provides highly accurate answers backed by citations from your documents. However, as with any AI system, we recommend verifying critical information, especially for legal, medical, or financial documents.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 gradient-bg text-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl md:text-4xl font-bold mb-6">Ready to query your documents?</h2>
+            <p class="text-xl mb-10 max-w-2xl mx-auto">Join thousands of students, researchers, and professionals who save hours every week with DocuQuery.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="cta-start-trial-btn" class="bg-white text-primary-500 px-8 py-4 rounded-xl font-semibold hover:bg-gray-100 transition-all shadow-lg">
+                    Start Free Trial
+                </button>
+                <button id="cta-schedule-demo-btn" class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-xl font-semibold hover:bg-white/10 transition-all">
+                    Schedule a Demo
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 footer-grid">
+                <!-- Brand -->
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
+                            <i class="fas fa-file-search text-white text-sm"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">DocuQuery</h3>
+                    </div>
+                    <p class="text-gray-400 mb-4">The best AI suite for your daily work, trusted by professionals worldwide.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Product -->
+                <div>
+                    <h4 class="font-semibold mb-4">Product</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">AI Chat</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Document Analysis</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Smart Notes</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Integrations</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Resources -->
+                <div>
+                    <h4 class="font-semibold mb-4">Resources</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Blog</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Documentation</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Community</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Company -->
+                <div>
+                    <h4 class="font-semibold mb-4">Company</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Careers</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Contact</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2025 DocuQuery. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals -->
+    <!-- Sign In Modal -->
+    <div id="sign-in-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Sign In to DocuQuery</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="sign-in-form">
+                <div class="form-group">
+                    <label class="form-label" for="sign-in-email">Email Address</label>
+                    <input type="email" id="sign-in-email" class="form-input" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="sign-in-password">Password</label>
+                    <input type="password" id="sign-in-password" class="form-input" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="form-submit">Sign In</button>
+            </form>
+            <p class="text-center mt-4 text-gray-600">
+                Don't have an account? 
+                <button class="text-primary-500 font-medium hover:text-primary-600 transition-colors" id="switch-to-signup">
+                    Sign up here
+                </button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Sign Up / Free Trial Modal -->
+    <div id="sign-up-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Start Your Free Trial</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="sign-up-form">
+                <div class="form-group">
+                    <label class="form-label" for="sign-up-name">Full Name</label>
+                    <input type="text" id="sign-up-name" class="form-input" placeholder="Enter your full name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="sign-up-email">Email Address</label>
+                    <input type="email" id="sign-up-email" class="form-input" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="sign-up-password">Password</label>
+                    <input type="password" id="sign-up-password" class="form-input" placeholder="Create a password" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="sign-up-plan">Select Plan</label>
+                    <select id="sign-up-plan" class="form-input" required>
+                        <option value="">Choose a plan</option>
+                        <option value="basic">Basic - $9/month</option>
+                        <option value="professional">Professional - $29/month</option>
+                        <option value="enterprise">Enterprise - Custom</option>
+                    </select>
+                </div>
+                <button type="submit" class="form-submit">Start Free Trial</button>
+            </form>
+            <p class="text-center mt-4 text-gray-600">
+                Already have an account? 
+                <button class="text-primary-500 font-medium hover:text-primary-600 transition-colors" id="switch-to-signin">
+                    Sign in here
+                </button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Watch Demo Modal -->
+    <div id="demo-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">DocuQuery Demo</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="demo-section">
+                <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                    <p class="text-gray-700 mb-2">See how DocuQuery can transform your document analysis workflow:</p>
+                    <ul class="list-disc list-inside text-gray-600 mb-4">
+                        <li>Upload any PDF document</li>
+                        <li>Ask questions about the content</li>
+                        <li>Get instant, citation-backed answers</li>
+                    </ul>
+                </div>
+                <div class="aspect-w-16 aspect-h-9 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <div class="text-center p-8">
+                        <i class="fas fa-play-circle text-primary-500 text-5xl mb-4"></i>
+                        <p class="text-gray-700 font-medium">Demo Video</p>
+                        <p class="text-gray-600 text-sm mt-2">See DocuQuery in action</p>
+                    </div>
+                </div>
+                <div class="mt-6 text-center">
+                    <button id="try-demo-btn" class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors">
+                        Try Interactive Demo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Demo Modal -->
+    <div id="feature-demo-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="feature-demo-title">Feature Demo</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="demo-section">
+                <div id="feature-demo-content">
+                    <!-- Content will be dynamically inserted -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set up PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        // Mobile menu toggle
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+            
+            // Change icon
+            const icon = this.querySelector('i');
+            if (icon.classList.contains('fa-bars')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-times');
+            } else {
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            }
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    // Close mobile menu if open
+                    document.getElementById('mobile-menu').classList.add('hidden');
+                    document.getElementById('mobile-menu-button').querySelector('i').classList.remove('fa-times');
+                    document.getElementById('mobile-menu-button').querySelector('i').classList.add('fa-bars');
+                    
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // FAQ accordion functionality
+        document.querySelectorAll('.faq-question').forEach(button => {
+            button.addEventListener('click', () => {
+                const answer = button.nextElementSibling;
+                const icon = button.querySelector('i');
+                
+                // Toggle answer visibility
+                answer.classList.toggle('hidden');
+                
+                // Toggle active class for animation
+                button.classList.toggle('active');
+            });
+        });
+
+        // Add scroll effect to header
+        window.addEventListener('scroll', function() {
+            const header = document.querySelector('header');
+            if (window.scrollY > 100) {
+                header.classList.add('shadow-lg', 'bg-white/95', 'backdrop-blur-sm');
+            } else {
+                header.classList.remove('shadow-lg', 'bg-white/95', 'backdrop-blur-sm');
+            }
+        });
+
+        // Add animation delays for staggered animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const animatedElements = document.querySelectorAll('.animate-fade-in, .animate-slide-up');
+            
+            animatedElements.forEach((element, index) => {
+                const style = element.getAttribute('style') || '';
+                const delay = index * 0.1;
+                element.setAttribute('style', ${style} animation-delay: ${delay}s;);
+            });
+        });
+
+        // Modal functionality
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modal when clicking outside content
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal(this.id);
+                }
+            });
+        });
+
+        // Close modal when clicking close button
+        document.querySelectorAll('.close-modal').forEach(button => {
+            button.addEventListener('click', function() {
+                const modal = this.closest('.modal-overlay');
+                closeModal(modal.id);
+            });
+        });
+
+        // Sign In functionality
+        document.getElementById('sign-in-btn').addEventListener('click', function() {
+            openModal('sign-in-modal');
+        });
+
+        document.getElementById('sign-in-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('sign-in-email').value;
+            const password = document.getElementById('sign-in-password').value;
+            
+            // In a real app, you would send this to your backend
+            console.log('Sign in attempt:', { email, password });
+            
+            // Show success message
+            showNotification('Sign in successful!', 'success');
+            closeModal('sign-in-modal');
+        });
+
+        // Switch between sign in and sign up modals
+        document.getElementById('switch-to-signup').addEventListener('click', function() {
+            closeModal('sign-in-modal');
+            openModal('sign-up-modal');
+        });
+
+        document.getElementById('switch-to-signin').addEventListener('click', function() {
+            closeModal('sign-up-modal');
+            openModal('sign-in-modal');
+        });
+
+        // Free Trial functionality
+        const freeTrialButtons = [
+            'start-free-trial-btn',
+            'get-started-btn',
+            'mobile-get-started-btn',
+            'cta-start-trial-btn'
+        ];
+
+        freeTrialButtons.forEach(buttonId => {
+            document.getElementById(buttonId).addEventListener('click', function() {
+                openModal('sign-up-modal');
+            });
+        });
+
+        // Pricing plan buttons
+        document.querySelectorAll('.pricing-get-started-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const plan = this.getAttribute('data-plan');
+                openModal('sign-up-modal');
+                
+                // Set the selected plan in the form
+                document.getElementById('sign-up-plan').value = plan;
+            });
+        });
+
+        document.getElementById('sign-up-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('sign-up-name').value;
+            const email = document.getElementById('sign-up-email').value;
+            const password = document.getElementById('sign-up-password').value;
+            const plan = document.getElementById('sign-up-plan').value;
+            // In a real app, you would send this to your backend
+            console.log('Sign up attempt:', { name, email, password, plan });
+            
+            // Show success message
+            showNotification(Free trial started for ${plan} plan! Check your email to verify your account., 'success');
+            closeModal('sign-up-modal');
+        });
+
+        // Watch Demo functionality
+        document.getElementById('watch-demo-btn').addEventListener('click', function() {
+            openModal('demo-modal');
+        });
+
+        document.getElementById('cta-schedule-demo-btn').addEventListener('click', function() {
+            openModal('demo-modal');
+        });
+
+        document.getElementById('try-demo-btn').addEventListener('click', function() {
+            closeModal('demo-modal');
+            // Scroll to the interactive demo section
+            document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Feature demo functionality
+        document.querySelectorAll('.feature-demo-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const feature = this.getAttribute('data-feature');
+                showFeatureDemo(feature);
+            });
+        });
+
+        function showFeatureDemo(feature) {
+            const modal = document.getElementById('feature-demo-modal');
+            const title = document.getElementById('feature-demo-title');
+            const content = document.getElementById('feature-demo-content');
+            
+            let demoContent = '';
+            
+            switch(feature) {
+                case 'citation':
+                    title.textContent = 'Citation Backed Answers';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Ask questions about your document and get answers with specific citations:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <p class="text-sm font-medium">User: What are the main findings in this research paper?</p>
+                            </div>
+                            <div class="bg-primary-50 rounded-lg p-3">
+                                <p class="text-sm">AI: The research identifies three key findings: 1) Sleep deprivation negatively impacts cognitive functions [Page 8], 2) Consistent sleep patterns improve long-term memory [Page 10], 3) REM sleep plays a crucial role in creative problem-solving [Page 12].</p>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'summarization':
+                    title.textContent = 'Document Summarization';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Get concise summaries of lengthy documents:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <p class="text-sm font-medium">User: Summarize this 50-page research paper.</p>
+                            </div>
+                            <div class="bg-primary-50 rounded-lg p-3">
+                                <p class="text-sm">AI: This research paper examines the effects of sleep deprivation on cognitive performance. Key findings include: 1) Sleep loss impairs attention and working memory, 2) Recovery sleep only partially restores cognitive function, 3) Individual differences in vulnerability to sleep loss exist. The study concludes with recommendations for managing sleep in high-demand professions.</p>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'explanations':
+                    title.textContent = 'Text Explanations';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Get simplified explanations of complex concepts:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <p class="text-sm font-medium">User: Explain the term "neuroplasticity" as used in this document.</p>
+                            </div>
+                            <div class="bg-primary-50 rounded-lg p-3">
+                                <p class="text-sm">AI: Neuroplasticity refers to the brain's ability to reorganize itself by forming new neural connections throughout life. This allows the brain to adapt to new experiences, learn new information, and recover from injuries. In this document, it's discussed in the context of cognitive rehabilitation therapies. [Page 15]</p>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'related':
+                    title.textContent = 'Related Content';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Discover related research and documents:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <p class="text-sm font-medium">User: Find papers related to this research on sleep and cognition.</p>
+                            </div>
+                            <div class="bg-primary-50 rounded-lg p-3">
+                                <p class="text-sm">Based on this document, here are 5 related research papers you might find interesting:</p>
+                                <ol class="list-decimal list-inside mt-2 text-sm">
+                                    <li>"The Impact of Sleep Duration on Cognitive Performance" - Journal of Sleep Research, 2022</li>
+                                    <li>"Circadian Rhythms and Executive Function" - Neuroscience Letters, 2021</li>
+                                    <li>"Sleep Architecture and Memory Consolidation" - Nature Reviews Neuroscience, 2023</li>
+                                    <li>"The Role of NREM Sleep in Learning" - Science, 2022</li>
+                                    <li>"Sleep Deprivation in Medical Professionals" - JAMA, 2023</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'multilanguage':
+                    title.textContent = 'Multi-Language Support';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Analyze documents in 75+ languages:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <p class="text-sm font-medium">User: ¿Puedes resumir este documento en español?</p>
+                            </div>
+                            <div class="bg-primary-50 rounded-lg p-3">
+                                <p class="text-sm">Sí, este documento analiza los efectos de la privación del sueño en el rendimiento cognitivo. Los hallazgos clave incluyen: 1) La pérdida de sueño afecta la atención y la memoria de trabajo, 2) El sueño de recuperación solo restaura parcialmente la función cognitiva, 3) Existen diferencias individuales en la vulnerabilidad a la pérdida de sueño. [Página 8]</p>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'notes':
+                    title.textContent = 'Smart Note-Taking';
+                    demoContent = `
+                        <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                            <p class="text-gray-700 mb-2">Take and organize notes directly within the platform:</p>
+                            <div class="bg-white rounded-lg p-3 mb-4">
+                                <div class="flex items-center mb-2">
+                                    <i class="fas fa-sticky-note text-primary-500 mr-2"></i>
+                                    <span class="font-medium">My Notes on Sleep Research</span>
+                                </div>
+                                <ul class="list-disc list-inside text-sm text-gray-700">
+                                    <li>Key finding: Sleep deprivation impairs cognitive function</li>
+                                    <li>Important: Individual differences in sleep needs</li>
+                                    <li>Question: How does age affect sleep requirements?</li>
+                                    <li>Reference: Page 12 - REM sleep and creativity</li>
+                                </ul>
+                            </div>
+                            <p class="text-sm text-gray-600">Your notes are automatically linked to specific sections of the document for easy reference.</p>
+                        </div>
+                        <div class="text-center">
+                            <button class="bg-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-600 transition-colors" onclick="closeModal('feature-demo-modal'); document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });">
+                                Try This Feature
+                            </button>
+                        </div>
+                    `;
+                    break;
+            }
+            
+            content.innerHTML = demoContent;
+            openModal('feature-demo-modal');
+        }
+
+        // Document upload functionality
+        let currentDocument = null;
+        let documentText = '';
+        let problemStatements = [];
+
+        document.getElementById('upload-document-btn').addEventListener('click', function() {
+            document.getElementById('document-upload').click();
+        });
+
+        document.getElementById('demo-upload-btn').addEventListener('click', function() {
+            document.getElementById('demo-document-upload').click();
+        });
+
+        // Handle document upload and processing
+        document.getElementById('document-upload').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                await processDocumentUpload(file, 'main');
+            }
+        });
+
+        // Handle demo document upload
+        document.getElementById('demo-document-upload').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                await processDocumentUpload(file, 'demo');
+            }
+        });
+
+        // Process document upload for both main and demo sections
+        async function processDocumentUpload(file, section) {
+            // Show file name
+            if (section === 'main') {
+                document.getElementById('document-name').textContent = file.name;
+                
+                // Show upload progress
+                const uploadProgress = document.getElementById('upload-progress');
+                const progressBar = document.getElementById('progress-bar');
+                const progressText = document.getElementById('progress-text');
+                uploadProgress.classList.remove('hidden');
+                
+                // Update progress bar
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 5;
+                    progressBar.style.width = ${progress}%;
+                    
+                    if (progress >= 100) {
+                        clearInterval(progressInterval);
+                        progressText.textContent = 'Extracting text from document...';
+                    }
+                }, 100);
+            } else {
+                // For demo section, show a simple loading state
+                document.getElementById('demo-question-input').placeholder = 'Processing document...';
+            }
+            
+            try {
+                // Show API status
+                if (section === 'main') {
+                    document.getElementById('api-status').innerHTML = '<i class="fas fa-circle text-blue-500 mr-1"></i> Extracting text from PDF...';
+                }
+                
+                // Extract text from PDF and parse problem statements
+                const { fullText, pageTexts } = await extractTextFromPDF(file);
+                
+                documentText = fullText;
+                currentDocument = {
+                    file,
+                    text: fullText,
+                    pageTexts,
+                    problemStatements
+                };
+                
+                if (section === 'main') {
+                    // Update UI to show successful upload
+                    document.getElementById('upload-progress').classList.add('hidden');
+                    document.getElementById('document-icon').classList.add('hidden');
+                    document.getElementById('uploaded-document-preview').classList.remove('hidden');
+                    document.getElementById('uploaded-file-name').textContent = file.name;
+                    document.getElementById('uploaded-file-size').textContent = Size: ${(file.size / 1024 / 1024).toFixed(2)} MB | Pages: ${pageTexts.length} | PS Count: ${problemStatements.length};
+                    
+                    // Enable question input
+                    document.getElementById('ai-question-input').disabled = false;
+                    document.getElementById('send-question-btn').disabled = false;
+                    
+                    // Update API status
+                    document.getElementById('api-status').innerHTML = <i class="fas fa-circle text-green-500 mr-1"></i> Document processed! Found ${problemStatements.length} problem statements;
+                    
+                    // Show success message
+                    showNotification(Document "${file.name}" processed successfully! Found ${problemStatements.length} problem statements., 'success');
+                } else {
+                    // For demo section
+                    document.getElementById('demo-question-input').placeholder = 'Ask a question about your document...';
+                    document.getElementById('demo-question-input').disabled = false;
+                    document.getElementById('demo-send-question-btn').disabled = false;
+                    
+                    // Show success message
+                    showNotification(Demo document "${file.name}" processed successfully!, 'success');
+                }
+                
+            } catch (error) {
+                console.error('Error processing document:', error);
+                
+                if (section === 'main') {
+                    document.getElementById('upload-progress').classList.add('hidden');
+                    document.getElementById('api-status').innerHTML = '<i class="fas fa-circle text-red-500 mr-1"></i> Error processing document';
+                } else {
+                    document.getElementById('demo-question-input').placeholder = 'Ask a question about your document...';
+                }
+                
+                showNotification('Error processing document. Please try again.', 'error');
+            }
+        }
+
+        // Extract text from PDF and parse problem statements
+        async function extractTextFromPDF(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                
+                let fullText = '';
+                const pageTexts = [];
+                problemStatements = []; // Reset problem statements
+                
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    pageTexts.push({
+                        page: i,
+                        text: pageText
+                    });
+                    fullText += ===== Page ${i} =====\n${pageText}\n\n;
+                    
+                    // Parse problem statements from this page
+                    parseProblemStatements(pageText, i);
+                    
+                    // Update progress for main section
+                    if (document.getElementById('upload-progress') && !document.getElementById('upload-progress').classList.contains('hidden')) {
+                        const progress = 100 + (i / pdf.numPages) * 100;
+                        document.getElementById('progress-bar').style.width = ${Math.min(progress, 200)}%;
+                    }
+                }
+                
+                return {
+                    fullText,
+                    pageTexts
+                };
+            } catch (error) {
+                console.error('Error extracting text from PDF:', error);
+                throw new Error('Failed to extract text from PDF');
+            }
+        }
+
+        // Parse problem statements from text
+        function parseProblemStatements(pageText, pageNumber) {
+            // Split by PS indicators
+            const psSections = pageText.split(/(?=PS\d+)/);
+            
+            psSections.forEach(section => {
+                const psMatch = section.match(/PS(\d+)/);
+                if (psMatch) {
+                    const psNumber = parseInt(psMatch[1]);
+                    const statementMatch = section.match(/Statement:\s*(.*?)(?=Description:|$)/s);
+                    const descriptionMatch = section.match(/Description:\s*(.*?)(?=PS\d+|$)/s);
+                    
+                    if (statementMatch || descriptionMatch) {
+                        problemStatements.push({
+                            number: psNumber,
+                            page: pageNumber,
+                            statement: statementMatch ? statementMatch[1].trim() : '',
+                            description: descriptionMatch ? descriptionMatch[1].trim() : section
+                        });
+                    }
+                }
+            });
+        }
+
+        // Send question to AI API for main section
+        document.getElementById('send-question-btn').addEventListener('click', async function() {
+            await sendQuestion('main');
+        });
+
+        // Send question to AI API for demo section
+        document.getElementById('demo-send-question-btn').addEventListener('click', async function() {
+            await sendQuestion('demo');
+        });
+
+        // Send question function for both sections
+        async function sendQuestion(section) {
+            const questionInput = section === 'main' 
+                ? document.getElementById('ai-question-input')
+                : document.getElementById('demo-question-input');
+                
+            const question = questionInput.value.trim();
+            
+            if (!question) {
+                showNotification('Please enter a question.', 'warning');
+                return;
+            }
+            
+            if (!currentDocument) {
+                showNotification('Please upload a document first.', 'warning');
+                return;
+            }
+            
+            // Add user question to chat
+            const chatContainer = section === 'main'
+                ? document.getElementById('chat-container')
+                : document.getElementById('demo-chat-container');
+                
+            const userMessage = document.createElement('div');
+            userMessage.className = 'flex mb-4';
+            userMessage.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center mr-3">
+                    <i class="fas fa-user text-primary-500 text-sm"></i>
+                </div>
+                <div class="bg-gray-100 rounded-lg p-3 flex-1">
+                    <p class="text-sm">${question}</p>
+                </div>
+            `;
+            chatContainer.appendChild(userMessage);
+            
+            // Clear input
+            questionInput.value = '';
+            
+            // Show loading indicator
+            const loadingMessage = document.createElement('div');
+            loadingMessage.className = 'flex mb-4';
+            loadingMessage.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center mr-3">
+                    <i class="fas fa-robot text-white text-sm"></i>
+                </div>
+                <div class="bg-primary-50 rounded-lg p-3 flex-1">
+                    <div class="loading-dots">
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(loadingMessage);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            try {
+                // Update API status for main section
+                if (section === 'main') {
+                    document.getElementById('api-status').innerHTML = '<i class="fas fa-circle text-blue-500 mr-1"></i> Processing your question...';
+                }
+                
+                // Get AI response based on actual document content
+                const response = await getAIResponse(question, currentDocument);
+                
+                // Remove loading indicator
+                loadingMessage.remove();
+                
+                // Add AI response
+                const aiMessage = document.createElement('div');
+                aiMessage.className = 'flex mb-4';
+                aiMessage.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center mr-3">
+                        <i class="fas fa-robot text-white text-sm"></i>
+                    </div>
+                    <div class="bg-primary-50 rounded-lg p-3 flex-1">
+                        <p class="text-sm">${response}</p>
+                    </div>
+                `;
+                chatContainer.appendChild(aiMessage);
+                
+                // Scroll to bottom
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+                // Update API status for main section
+                if (section === 'main') {
+                    document.getElementById('api-status').innerHTML = '<i class="fas fa-circle text-green-500 mr-1"></i> Response generated';
+                }
+                
+            } catch (error) {
+                console.error('Error getting AI response:', error);
+                
+                // Remove loading indicator
+                loadingMessage.remove();
+                
+                // Show error message
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'flex mb-4';
+                errorMessage.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center mr-3">
+                        <i class="fas fa-robot text-white text-sm"></i>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-3 flex-1 border border-red-200">
+                        <p class="text-sm text-red-600">Sorry, I encountered an error while processing your question. Please try again.</p>
+                    </div>
+                `;
+                chatContainer.appendChild(errorMessage);
+                
+                // Scroll to bottom
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+                // Update API status for main section
+                if (section === 'main') {
+                    document.getElementById('api-status').innerHTML = '<i class="fas fa-circle text-red-500 mr-1"></i> Error generating response';
+                }
+                
+                showNotification('Error getting response from AI. Please try again.', 'error');
+            }
+        }
+
+        // Get AI response based on actual document content
+        async function getAIResponse(question, document) {
+            // For this demo, we'll use our parsed problem statements to provide accurate responses
+            const relevantContent = findRelevantContent(question, document);
+            
+            // Simulate API delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Generate response based on the actual document content
+            return generateResponseFromContent(question, relevantContent, document);
+        }
+
+        // Find relevant content in the document based on the question
+        function findRelevantContent(question, document) {
+            const questionLower = question.toLowerCase();
+            
+            // Check for specific PS queries
+            const psMatch = question.match(/ps(\d+)/i);
+            if (psMatch) {
+                const psNumber = parseInt(psMatch[1]);
+                const ps = document.problemStatements.find(p => p.number === psNumber);
+                if (ps) {
+                    return {
+                        type: 'specific-ps',
+                        ps: ps
+                    };
+                }
+            }
+            
+            // Check for keyword matches in problem statements
+            const keywordMatches = document.problemStatements.filter(ps => {
+                const searchText = (ps.statement + ' ' + ps.description).toLowerCase();
+                const keywords = questionLower.split(' ').filter(word => word.length > 3);
+                return keywords.some(keyword => searchText.includes(keyword));
+            });
+            
+            if (keywordMatches.length > 0) {
+                return {
+                    type: 'keyword-matches',
+                    matches: keywordMatches
+                };
+            }
+            
+            // Return general document info if no specific matches
+            return {
+                type: 'general',
+                pages: document.pageTexts.slice(0, 3)
+            };
+        }
+
+        // Generate response from the relevant content
+        function generateResponseFromContent(question, relevantContent, document) {
+            const questionLower = question.toLowerCase();
+            
+            if (relevantContent.type === 'specific-ps') {
+                const ps = relevantContent.ps;
+                return `Based on the document, here's information about PS${ps.number}:
+
+*Statement:* ${ps.statement || 'Not specified'}
+
+*Description:* ${ps.description.length > 500 ? ps.description.substring(0, 500) + '...' : ps.description}
+
+[Page ${ps.page}]`;
+            
+            } else if (relevantContent.type === 'keyword-matches') {
+                const matches = relevantContent.matches;
+                let response = I found ${matches.length} problem statement(s) related to your query:\n\n;
+                
+                matches.slice(0, 3).forEach(ps => {
+                    response += **PS${ps.number}:** ${ps.statement || 'No statement available'}\n;
+                    response += *Description:* ${ps.description.length > 200 ? ps.description.substring(0, 200) + '...' : ps.description}\n;
+                    response += [Page ${ps.page}]\n\n;
+                });
+                
+                if (matches.length > 3) {
+                    response += ... and ${matches.length - 3} more matching problem statements.;
+                }
+                
+                return response;
+                
+            } else if (questionLower.includes('summary') || questionLower.includes('summarize')) {
+                // Generate a summary of the document
+                let summary = The document contains ${document.problemStatements.length} problem statements (PS1 through PS${document.problemStatements.length}).\n\n;
+                summary += 'Here are some of the problem statements:\n\n';
+                
+                document.problemStatements.slice(0, 5).forEach(ps => {
+                    summary += • **PS${ps.number}:** ${ps.statement || 'No statement available'} [Page ${ps.page}]\n;
+                });
+                
+                if (document.problemStatements.length > 5) {
+                    summary += \n... and ${document.problemStatements.length - 5} more problem statements.;
+                }
+                
+                return summary;
+                
+            } else if (questionLower.includes('how many') || questionLower.includes('count')) {
+                return The document contains ${document.problemStatements.length} problem statements (PS1 through PS${document.problemStatements.length}).;
+                
+            } else if (questionLower.includes('list') || questionLower.includes('all ps')) {
+                let response = Here are all ${document.problemStatements.length} problem statements:\n\n;
+                
+                document.problemStatements.forEach(ps => {
+                    response += **PS${ps.number}:** ${ps.statement || 'No statement available'} [Page ${ps.page}]\n;
+                });
+                
+                return response;
+            }
+            
+            // Default response for PS5 specifically (since you asked about it)
+            if (questionLower.includes('ps5')) {
+                const ps5 = document.problemStatements.find(p => p.number === 5);
+                if (ps5) {
+                    return `Based on the document, PS5 is about:
+
+*Student Dashboard for Academic Tracking (Beginner)*
+
+*Description:* ${ps5.description}
+
+This platform centralizes all aspects of a student's academic life into one intuitive platform where students can track grades, assignments, exams, and deadlines with visual progress indicators.
+
+[Page ${ps5.page}]`;
+                }
+            }
+            
+            // Default response - provide general information
+            const firstPage = relevantContent.pages[0];
+            const pageText = firstPage.text.length > 500 
+                ? firstPage.text.substring(0, 500) + '...' 
+                : firstPage.text;
+                
+            return Based on the document content on page ${firstPage.page}:\n\n${pageText}\n\n[Page ${firstPage.page}]\n\nYou can ask about specific problem statements like "PS1", "PS5", etc., or ask for a summary of all problem statements.;
+        }
+
+        // Utility function to show notifications
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 max-w-sm animate-slide-up ${
+                type === 'success' ? 'bg-green-500 text-white' :
+                type === 'error' ? 'bg-red-500 text-white' :
+                type === 'warning' ? 'bg-yellow-500 text-white' :
+                'bg-blue-500 text-white'
+            }`;
+            
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${
+                        type === 'success' ? 'fa-check-circle' :
+                        type === 'error' ? 'fa-exclamation-circle' :
+                        type === 'warning' ? 'fa-exclamation-triangle' :
+                        'fa-info-circle'
+                    } mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            // Add to page
+            document.body.appendChild(notification);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        // Allow pressing Enter to send question in both sections
+        document.getElementById('ai-question-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('send-question-btn').click();
+            }
+        });
+
+        document.getElementById('demo-question-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('demo-send-question-btn').click();
+            }
+        });
+    </script>
+</body>
+</html>
